@@ -1,0 +1,21 @@
+{
+  "name": "campus-alive",
+  "version": "1.0.0",
+  "description": "CAMPUS ALIVE - a playable 3D school campus in Three.js",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node tools/serve.mjs",
+    "shots": "node tools/screenshots.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.0.0"
+  }
+}

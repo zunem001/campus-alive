@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1d2440" />
+  <title>CAMPUS ALIVE · Northwood College</title>
+  <meta name="description" content="A handcrafted 3D school campus you can walk, sit, play and ride through. Built with Three.js." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2334406e'/%3E%3Cpath d='M6 24h20M8 24V13l8-5 8 5v11' fill='none' stroke='%23f3e8d4' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23d9a44f'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="scene" aria-label="Campus Alive 3D scene"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+
+  <div id="hud">
+    <header id="topbar">
+      <div id="brand">
+        <h1>CAMPUS ALIVE</h1>
+        <p>Northwood College <span class="dot">·</span> a living miniature</p>
+      </div>
+
+      <div id="clockPanel" aria-live="polite">
+        <div id="schoolClock">07:40</div>
+        <div id="phaseName">Morning arrival</div>
+        <div id="clockBar"><i id="clockFill"></i></div>
+      </div>
+
+      <nav id="topActions" aria-label="Settings">
+        <button type="button" data-action="map" title="Campus map (M)">Map</button>
+        <button type="button" data-action="sound" title="Mute (S)" aria-pressed="false"><span id="soundLabel">Sound</span></button>
+        <button type="button" data-action="quality" title="Graphics quality (G)"><span id="qualityLabel">High</span></button>
+        <button type="button" data-action="flyover" title="Flyover (V)">Flyover</button>
+        <button type="button" data-action="help" title="Controls (H)" aria-label="Controls">?</button>
+      </nav>
+    </header>
+
+    <div id="prompt" class="hidden" role="status"><span class="key" id="promptKey">E</span><span id="promptText"></span></div>
+
+    <div id="subtitle" class="hidden" aria-live="polite">
+      <span id="subtitleSpeaker"></span>
+      <span id="subtitleText"></span>
+    </div>
+
+    <div id="flyoverHint" class="hidden">Flyover <span class="dot">·</span> move or press V to take back control</div>
+
+    <footer id="bottombar">
+      <div id="phaseBar" role="group" aria-label="Jump to part of the school day">
+        <button type="button" data-phase="arrival">Arrival</button>
+        <button type="button" data-phase="lectures">Lectures</button>
+        <button type="button" data-phase="lunch">Lunch</button>
+        <button type="button" data-phase="sports">Sports</button>
+        <button type="button" data-phase="dismissal">Dismissal</button>
+        <button type="button" data-action="pause" id="pauseButton" aria-pressed="false">Pause</button>
+      </div>
+      <div id="dayTrack" aria-hidden="true"><i id="dayDot"></i></div>
+    </footer>
+
+    <section id="mapPanel" class="panel hidden" aria-label="Campus map">
+      <div class="panel-head">
+        <h2>Campus map</h2>
+        <button type="button" class="close" data-action="map" aria-label="Close map">×</button>
+      </div>
+      <canvas id="mapCanvas" width="720" height="520"></canvas>
+      <div class="map-legend">
+        <span><i class="swatch player"></i> You</span>
+        <span><i class="swatch class"></i> Lecture theatre</span>
+        <span><i class="swatch food"></i> Cafeteria</span>
+        <span><i class="swatch court"></i> Court / pitch</span>
+        <span><i class="swatch bus"></i> Bus bay</span>
+      </div>
+    </section>
+
+    <section id="helpPanel" class="panel hidden" aria-label="Controls">
+      <div class="panel-head">
+        <h2>How to wander</h2>
+        <button type="button" class="close" data-action="help" aria-label="Close controls">×</button>
+      </div>
+      <div class="help-grid">
+        <div><span class="key">W A S D</span><p>Walk · hold <b>Shift</b> to jog</p></div>
+        <div><span class="key">Mouse drag</span><p>Look around · wheel to zoom</p></div>
+        <div><span class="key">E</span><p>Sit in a lecture · board the bus · stand up</p></div>
+        <div><span class="key">F</span><p>Shoot a basket at the court</p></div>
+        <div><span class="key">M</span><p>Campus map</p></div>
+        <div><span class="key">V</span><p>Optional flyover</p></div>
+        <div><span class="key">G</span><p>Toggle graphics quality</p></div>
+        <div><span class="key">S</span><p>Mute sound</p></div>
+      </div>
+      <p class="help-note">On a phone: left thumb walks, right thumb looks, and the round buttons handle E and F.</p>
+    </section>
+
+    <section id="ridePanel" class="panel hidden" aria-label="Riding the bus">
+      <div class="ride-copy">
+        <h2 id="rideTitle">Riding the 8:10 home</h2>
+        <p id="rideText">The bus is pulling out. You can hop off whenever you like.</p>
+      </div>
+      <button type="button" id="rideExit">Step off</button>
+    </section>
+
+    <div id="toast" class="hidden" role="status"></div>
+
+    <div id="mobileControls" aria-hidden="true">
+      <div id="joystick"><span id="stick"></span></div>
+      <div id="actionButtons">
+        <button type="button" id="btnInteract" aria-label="Interact">E</button>
+        <button type="button" id="btnShoot" aria-label="Shoot basket">F</button>
+      </div>
+    </div>
+
+    <div id="intro" aria-hidden="true">
+      <h2>CAMPUS ALIVE</h2>
+      <p>Just before the morning bell. Walk in.</p>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
