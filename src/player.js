@@ -245,6 +245,8 @@ export class Player {
       animateCharacter(this.g, dt, t);
     } else if (!this.sitting && !this.rideBus){
       animateCharacter(this.g, dt, t);
+    } else if (this.sitting){
+      animateCharacter(this.g, dt, t);   // keeps the sit pose + seat drop applied
     }
 
     // camera follow
