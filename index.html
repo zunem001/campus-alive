@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>Campus Alive — Hillbrook Academy</title>
+<style>
+  :root{
+    --brick:#b3573c; --indigo:#31406e; --honey:#d9a45b; --cream:#f4e9d8; --ink:#20242f;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0e1118;
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--cream);
+    -webkit-user-select:none;user-select:none;touch-action:none}
+  #app{position:fixed;inset:0}
+  canvas{display:block}
+
+  .panel{background:rgba(16,19,28,.72);border:1px solid rgba(244,233,216,.14);
+    border-radius:12px;backdrop-filter:blur(6px)}
+
+  /* top-left clock */
+  #clockbox{position:fixed;top:14px;left:14px;padding:10px 16px;display:flex;align-items:center;gap:12px;z-index:20}
+  #clock{font-size:30px;font-weight:600;letter-spacing:1px;font-variant-numeric:tabular-nums}
+  #phase{font-size:12px;text-transform:uppercase;letter-spacing:2px;color:var(--honey);
+    border-left:1px solid rgba(244,233,216,.25);padding-left:12px}
+  #weatherIco{font-size:18px}
+
+  /* top-right buttons */
+  #topbtns{position:fixed;top:14px;right:14px;display:flex;gap:8px;z-index:20}
+  .tbtn{width:42px;height:42px;border-radius:12px;border:1px solid rgba(244,233,216,.16);
+    background:rgba(16,19,28,.72);color:var(--cream);font-size:18px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;transition:background .15s}
+  .tbtn:hover{background:rgba(49,64,110,.85)}
+  .tbtn.on{background:var(--brick)}
+
+  /* time menu */
+  #timemenu{position:fixed;top:64px;right:14px;padding:10px;z-index:25;display:none;flex-direction:column;gap:6px;min-width:170px}
+  #timemenu.show{display:flex}
+  #timemenu button{padding:8px 12px;border-radius:8px;border:none;background:rgba(244,233,216,.08);
+    color:var(--cream);font-size:13px;cursor:pointer;text-align:left}
+  #timemenu button:hover{background:var(--indigo)}
+  #timemenu .hdr{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--honey);padding:2px 4px}
+
+  /* interact hint */
+  #hint{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);padding:8px 18px;
+    font-size:14px;z-index:20;display:none;white-space:nowrap}
+  #hint b{color:var(--honey)}
+  #toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);padding:8px 20px;font-size:14px;
+    z-index:30;opacity:0;transition:opacity .4s;pointer-events:none}
+  #toast.show{opacity:1}
+
+  /* map */
+  #mapwrap{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;background:rgba(10,12,18,.55)}
+  #mapwrap.show{display:flex}
+  #mapcard{padding:14px;position:relative}
+  #mapcv{border-radius:8px;display:block}
+  #mapclose{position:absolute;top:6px;right:10px;background:none;border:none;color:var(--cream);font-size:20px;cursor:pointer}
+
+  /* help */
+  #help{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:50;background:rgba(10,12,18,.6)}
+  #help.show{display:flex}
+  #helpcard{max-width:520px;padding:22px 26px;line-height:1.75;font-size:14px}
+  #helpcard h2{font-size:16px;color:var(--honey);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px}
+  #helpcard .k{display:inline-block;min-width:26px;text-align:center;background:rgba(244,233,216,.12);
+    border:1px solid rgba(244,233,216,.25);border-radius:5px;padding:0 6px;margin-right:8px;font-size:12px}
+  #helpcard p{margin:6px 0}
+
+  /* intro */
+  #intro{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at 50% 40%,rgba(30,36,58,.55),rgba(10,12,18,.92));cursor:pointer;transition:opacity .8s}
+  #intro.hide{opacity:0;pointer-events:none}
+  #intro h1{font-size:44px;letter-spacing:10px;font-weight:600;text-shadow:0 2px 24px rgba(179,87,60,.6)}
+  #intro h3{font-size:14px;letter-spacing:5px;color:var(--honey);text-transform:uppercase;margin-top:8px;font-weight:400}
+  #intro .go{margin-top:38px;font-size:14px;letter-spacing:2px;opacity:.85;animation:pulse 2s infinite}
+  #intro .keys{margin-top:16px;font-size:12px;opacity:.55;letter-spacing:1px}
+  @keyframes pulse{0%,100%{opacity:.4}50%{opacity:.95}}
+
+  /* score flash */
+  #score{position:fixed;top:38%;left:50%;transform:translate(-50%,-50%) scale(.6);font-size:52px;font-weight:700;
+    color:var(--honey);text-shadow:0 2px 30px rgba(0,0,0,.6);opacity:0;z-index:35;pointer-events:none;transition:all .3s}
+  #score.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+  /* mobile controls */
+  #stick{position:fixed;width:110px;height:110px;border-radius:50%;border:2px solid rgba(244,233,216,.25);
+    background:rgba(16,19,28,.3);z-index:22;display:none;pointer-events:none}
+  #sticknub{position:absolute;width:46px;height:46px;border-radius:50%;background:rgba(244,233,216,.35);
+    left:32px;top:32px}
+  #abtn,#bbtn{position:fixed;z-index:22;width:64px;height:64px;border-radius:50%;border:1px solid rgba(244,233,216,.3);
+    background:rgba(16,19,28,.5);color:var(--cream);font-size:13px;display:none;align-items:center;justify-content:center}
+  #abtn{right:24px;bottom:96px}
+  #bbtn{right:100px;bottom:40px}
+  body.touch #abtn,body.touch #bbtn{display:flex}
+
+  #loaderr{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:99;background:#12141c;
+    color:#f4e9d8;font-size:14px;padding:30px;text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="clockbox" class="panel"><span id="clock">07:58</span><span id="phase">Pre-arrival</span><span id="weatherIco"></span></div>
+
+<div id="topbtns">
+  <button class="tbtn" id="btnMap" title="Campus map (M)">🗺</button>
+  <button class="tbtn" id="btnTime" title="Jump in the school day (T)">⏱</button>
+  <button class="tbtn" id="btnGfx" title="Graphics: high/low">✨</button>
+  <button class="tbtn" id="btnSnd" title="Sound on/off">🔊</button>
+  <button class="tbtn" id="btnHelp" title="Controls (?)">?</button>
+</div>
+
+<div id="timemenu" class="panel">
+  <div class="hdr">Jump to…</div>
+  <button data-t="495">🌅 Morning arrival</button>
+  <button data-t="545">📚 Lecture in progress</button>
+  <button data-t="725">🍱 Lunch (rain shower)</button>
+  <button data-t="800">🏀 Sports &amp; free time</button>
+  <button data-t="915">🌇 Golden-hour dismissal</button>
+  <button data-t="480">🔄 Restart the day</button>
+</div>
+
+<div id="hint" class="panel"></div>
+<div id="toast" class="panel"></div>
+<div id="score"></div>
+
+<div id="mapwrap"><div id="mapcard" class="panel"><canvas id="mapcv" width="460" height="460"></canvas><button id="mapclose">✕</button></div></div>
+
+<div id="help"><div id="helpcard" class="panel">
+  <h2>Controls</h2>
+  <p><span class="k">W A S D</span> move &nbsp;·&nbsp; <span class="k">Shift</span> jog &nbsp;·&nbsp; drag mouse to look</p>
+  <p><span class="k">E</span> interact — sit in a lecture, take a bench, board &amp; ride the bus</p>
+  <p><span class="k">Space</span> shoot a basket (near the courts)</p>
+  <p><span class="k">M</span> campus map &nbsp;·&nbsp; <span class="k">T</span> jump in time &nbsp;·&nbsp; <span class="k">R</span> restart the day</p>
+  <p><span class="k">Esc</span> close panels / stand up / leave the bus</p>
+  <p style="opacity:.6;margin-top:10px">On mobile: left half = move stick, right half = look, round buttons = interact &amp; shoot.</p>
+</div></div>
+
+<div id="intro">
+  <h1>CAMPUS ALIVE</h1>
+  <h3>Hillbrook Academy · a playable miniature</h3>
+  <div class="go">CLICK OR TAP TO WALK IN — the bell is about to ring</div>
+  <div class="keys">WASD move · E interact · Space shoot · M map</div>
+</div>
+
+<div id="stick"><div id="sticknub"></div></div>
+<button id="abtn">E</button>
+<button id="bbtn">🏀</button>
+
+<div id="loaderr"><div>This experience needs WebGL and an internet connection the first time<br/>(Three.js is loaded from a CDN).<br/><br/>Please open it in a current desktop or mobile browser.</div></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+  import('./src/main.js').catch(e=>{
+    console.error(e);
+    document.getElementById('loaderr').style.display='flex';
+  });
+</script>
+</body>
+</html>
